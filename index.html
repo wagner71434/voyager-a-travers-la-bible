@@ -1,252 +1,72 @@
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c9a24a">
+<title>Voyager à travers la Bible</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pawol.css">
+<link rel="stylesheet" href="komunote.css">
+<link rel="stylesheet" href="solidarite.css">
+<link rel="stylesheet" href="akey.css?v=2">
+</head>
+<body>
+<header>
+  <h1>Voyager à travers la Bible</h1>
+  <button id="lang-btn" type="button">FR</button>
+</header>
 
-    function isAdmin() {
-      return request.auth != null && request.auth.uid == "azWWZrzbaXa2KJFgAUluRi5BQqj1";
-    }
+<main>
+  <section id="akey" class="page active">
+    <div class="hero">
+      <div class="hero-top">
+        <img class="hero-logo" src="/icon-512.png" alt="Voyager à travers la Bible">
+        <p class="hero-tag" data-i18n="tagline"></p>
+      </div>
+      <div class="hero-bottom">
+        <div id="akey-verse"></div>
+        <button id="start-btn" class="startbtn" type="button" data-i18n="start"></button>
+        <button id="share-app" class="sharelink" type="button" data-i18n="share"></button>
+      </div>
+    </div>
+  </section>
 
-    match /pawol/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
+  <section id="pawol" class="page">
+    <h2 data-i18n="pawol">Pawòl Bondye</h2>
+    <div id="pawol-content"></div>
+  </section>
 
-    match /posts/{id} {
-      allow read: if true;
-      allow create: if request.auth != null
-        && !exists(/databases/$(database)/documents/blocked/$(request.auth.uid))
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 40
-        && request.resource.data.cat in ['testimony','question','prayer']
-        && request.resource.data.likedBy.size() == 0
-        && request.resource.data.createdAt == request.time
-        && (
-          (
-            request.resource.data.keys().hasOnly(['uid','name','type','cat','likedBy','text','createdAt'])
-            && request.resource.data.type == 'text'
-            && request.resource.data.text is string
-            && request.resource.data.text.size() > 0
-            && request.resource.data.text.size() <= 1000
-          )
-          ||
-          (
-            request.resource.data.keys().hasOnly(['uid','name','type','cat','likedBy','duration','createdAt'])
-            && request.resource.data.type == 'voice'
-            && request.resource.data.duration is number
-            && request.resource.data.duration > 0
-            && request.resource.data.duration <= 305
-          )
-          ||
-          (
-            request.resource.data.keys().hasOnly(['uid','name','type','cat','likedBy','thumb','createdAt'])
-            && request.resource.data.type == 'image'
-            && request.resource.data.thumb is string
-            && request.resource.data.thumb.size() > 0
-            && request.resource.data.thumb.size() <= 40000
-          )
-        );
-      allow update: if request.auth != null
-        && !exists(/databases/$(database)/documents/blocked/$(request.auth.uid))
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy'])
-        && request.resource.data.likedBy is list
-        && request.resource.data.likedBy.size() <= 5000
-        && (
-          request.resource.data.likedBy.toSet() == resource.data.get('likedBy', []).toSet().union([request.auth.uid].toSet())
-          ||
-          request.resource.data.likedBy.toSet() == resource.data.get('likedBy', []).toSet().difference([request.auth.uid].toSet())
-        );
-      allow delete: if request.auth != null
-        && (resource.data.uid == request.auth.uid || isAdmin());
-    }
+  <section id="komunote" class="page">
+    <h2 data-i18n="komunote">Kominote</h2>
+    <div id="komunote-content"></div>
+  </section>
 
-    match /chat/{id} {
-      allow read: if true;
-      allow create: if request.auth != null
-        && !exists(/databases/$(database)/documents/blocked/$(request.auth.uid))
-        && request.resource.data.keys().hasOnly(['uid','name','text','createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 40
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 1000
-        && request.resource.data.createdAt == request.time;
-      allow update: if false;
-      allow delete: if request.auth != null
-        && (resource.data.uid == request.auth.uid || isAdmin());
-    }
+  <section id="solidarite" class="page">
+    <h2 data-i18n="solidarite">Solidarite</h2>
+    <div id="solidarite-content"></div>
+  </section>
+</main>
 
-    match /convs/{convId} {
-      allow get, list: if request.auth != null
-        && request.auth.uid in resource.data.members;
-      allow create: if request.auth != null
-        && !exists(/databases/$(database)/documents/blocked/$(request.auth.uid))
-        && request.resource.data.keys().hasOnly(['members','names','lastText','lastBy','lastAt'])
-        && request.resource.data.members is list
-        && request.resource.data.members.size() == 2
-        && request.auth.uid in request.resource.data.members
-        && convId.split('_').toSet() == request.resource.data.members.toSet()
-        && request.resource.data.lastBy == request.auth.uid
-        && request.resource.data.lastText is string
-        && request.resource.data.lastText.size() <= 100
-        && request.resource.data.lastAt == request.time;
-      allow update: if request.auth != null
-        && !exists(/databases/$(database)/documents/blocked/$(request.auth.uid))
-        && request.auth.uid in resource.data.members
-        && request.resource.data.members == resource.data.members
-        && request.resource.data.keys().hasOnly(['members','names','lastText','lastBy','lastAt'])
-        && request.resource.data.lastBy == request.auth.uid
-        && request.resource.data.lastText is string
-        && request.resource.data.lastText.size() <= 100
-        && request.resource.data.lastAt == request.time;
+<nav>
+  <button data-page="akey" class="active" data-i18n="akey"></button>
+  <button data-page="pawol" data-i18n="pawol"></button>
+  <button data-page="komunote" data-i18n="komunote"></button>
+  <button data-page="solidarite" data-i18n="solidarite"></button>
+</nav>
 
-      match /msgs/{mid} {
-        allow read: if request.auth != null
-          && request.auth.uid in convId.split('_');
-        allow create: if request.auth != null
-          && !exists(/databases/$(database)/documents/blocked/$(request.auth.uid))
-          && convId.split('_').size() == 2
-          && request.auth.uid in convId.split('_')
-          && request.resource.data.keys().hasOnly(['uid','name','text','createdAt'])
-          && request.resource.data.uid == request.auth.uid
-          && request.resource.data.name is string
-          && request.resource.data.name.size() > 0
-          && request.resource.data.name.size() <= 40
-          && request.resource.data.text is string
-          && request.resource.data.text.size() > 0
-          && request.resource.data.text.size() <= 1000
-          && request.resource.data.createdAt == request.time
-          && existsAfter(/databases/$(database)/documents/convs/$(convId));
-        allow update: if false;
-        allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
-      }
-    }
-
-    match /comments/{id} {
-      allow read: if true;
-      allow create: if request.auth != null
-        && !exists(/databases/$(database)/documents/blocked/$(request.auth.uid))
-        && request.resource.data.keys().hasOnly(['postId','uid','name','text','createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.postId is string
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 40
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 500
-        && request.resource.data.createdAt == request.time;
-      allow update: if false;
-      allow delete: if request.auth != null
-        && (resource.data.uid == request.auth.uid || isAdmin());
-    }
-
-    match /audios/{id} {
-      allow get: if true;
-      allow list: if false;
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['uid','mime','audio','createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.mime is string
-        && request.resource.data.mime.size() <= 60
-        && request.resource.data.audio is string
-        && request.resource.data.audio.size() > 0
-        && request.resource.data.audio.size() <= 960000
-        && request.resource.data.createdAt == request.time
-        && existsAfter(/databases/$(database)/documents/posts/$(id));
-      allow update: if false;
-      allow delete: if request.auth != null
-        && (resource.data.uid == request.auth.uid || isAdmin());
-    }
-
-    match /images/{id} {
-      allow get: if true;
-      allow list: if false;
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['uid','data','createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.data is string
-        && request.resource.data.data.size() > 0
-        && request.resource.data.data.size() <= 800000
-        && request.resource.data.createdAt == request.time
-        && existsAfter(/databases/$(database)/documents/posts/$(id));
-      allow update: if false;
-      allow delete: if request.auth != null
-        && (resource.data.uid == request.auth.uid || isAdmin());
-    }
-
-    match /reports/{id} {
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['postId','postUid','reporter','createdAt'])
-        && request.resource.data.reporter == request.auth.uid
-        && request.resource.data.postId is string
-        && request.resource.data.postUid is string
-        && id == request.resource.data.postId + '_' + request.auth.uid
-        && request.resource.data.createdAt == request.time;
-      allow read, update, delete: if isAdmin();
-    }
-
-    match /blocked/{id} {
-      allow read, write: if isAdmin();
-    }
-
-    match /projects/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    match /updates/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    match /media/{id} {
-      allow get: if true;
-      allow list: if false;
-      allow write: if isAdmin();
-    }
-
-    match /profiles/{uid} {
-      allow read: if true;
-      allow create, update: if request.auth != null
-        && request.auth.uid == uid
-        && !exists(/databases/$(database)/documents/blocked/$(request.auth.uid))
-        && request.resource.data.keys().hasOnly(['name','bio','photo','updatedAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 40
-        && request.resource.data.bio is string
-        && request.resource.data.bio.size() <= 200
-        && request.resource.data.photo is string
-        && request.resource.data.photo.size() <= 60000
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
-    }
-
-    match /donations/{id} {
-      allow create: if request.auth != null
-        && !exists(/databases/$(database)/documents/blocked/$(request.auth.uid))
-        && request.resource.data.keys().hasOnly(['projectId','uid','name','amount','method','reference','status','createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'pending'
-        && request.resource.data.projectId is string
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 40
-        && request.resource.data.amount is number
-        && request.resource.data.amount >= 1
-        && request.resource.data.amount <= 10000000
-        && request.resource.data.method in ['moncash','natcash']
-        && request.resource.data.reference is string
-        && request.resource.data.reference.size() >= 3
-        && request.resource.data.reference.size() <= 60
-        && request.resource.data.createdAt == request.time;
-      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
-      allow update, delete: if isAdmin();
-    }
-
-  }
+<script type="module" src="pawol.js"></script>
+<script type="module" src="komunote.js?v=3"></script>
+<script type="module" src="solidarite.js"></script>
+<script type="module" src="chat.js?v=3"></script>
+<script type="module" src="dm.js?v=1"></script>
+<script src="app.js"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js");
 }
+</script>
+</body>
+</html>
